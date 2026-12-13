@@ -13,8 +13,13 @@
     "0": 0.5718298555377207,
     "1": 3.9804469273743015
   },
+<<<<<<< HEAD
   "version_promovida": "linea_base_simple",
   "umbral_promovido": 0.51,
+=======
+  "version_promovida": "red_v2",
+  "umbral_promovido": 0.82,
+>>>>>>> ca64729 (evaluacion completa y modelo promovido)
   "conclusion": "Se evaluaron linea_base_trivial, linea_base_simple, red_v1 y red_v2; 'linea_base_simple' obtuvo el mayor F1 en validación (1.0000) con umbral 0.51.",
   "metricas": [
     {
