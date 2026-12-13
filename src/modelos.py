@@ -1,162 +1,227 @@
+from __future__ import annotations
 
 import os
+from typing import Any
 import numpy as np
 import tensorflow as tf
 from tensorflow import keras
 from tensorflow.keras import layers
-from pathlib import Path
-import numpy as np
-from tensorflow import keras
-from src.datos import cargar_y_preparar_datos, escalar_sin_fuga
-from src.modelo import construir_red_neuronal_base
+from sklearn.linear_model import LogisticRegression
+from sklearn.utils.class_weight import compute_class_weight
 
-RUTA_CSV = Path("datos/senamhi_huayao_2020_2026_unido.csv")
-FECHA_CORTE = "2024-11-30"  # Verifica que coincida con tu partición acordada
 
-train_df, test_df, cols_features = cargar_y_preparar_datos(RUTA_CSV, FECHA_CORTE)
-X_train, X_test, _ = escalar_sin_fuga(
-    train_df, test_df, cols_features, Path("modelos/escalador.joblib")
-)
+# =====================================================================
+# 1. LÍNEAS BASE
+# =====================================================================
 
-y_train = train_df["helada_noche_siguiente"].to_numpy(dtype=int)
-y_test = test_df["helada_noche_siguiente"].to_numpy(dtype=int)
+class LineaBaseTrivial:
+    """Predice siempre una clase fija (por defecto 0 = sin helada)."""
 
-# Pesos de clase por el desbalance de heladas
-n_neg = int((y_train == 0).sum())
-n_pos = int((y_train == 1).sum())
-class_weight = {0: 1.0, 1: n_neg / max(n_pos, 1)}
+    def __init__(self, clase_fija: int = 0):
+        self.clase_fija = int(clase_fija)
 
-modelo = construir_red_neuronal_base(input_dim=X_train.shape[1])
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "LineaBaseTrivial":
+        return self
 
-callbacks = [
-    keras.callbacks.EarlyStopping(
-        monitor="val_loss", patience=10, restore_best_weights=True
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        n = len(np.asarray(X))
+        return np.full(shape=n, fill_value=self.clase_fija, dtype=int)
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        preds = self.predict(X).astype(float)
+        return np.column_stack([1.0 - preds, preds])
+
+
+class LineaBaseSimple:
+    """Línea base lineal sencilla (Regresión Logística) con umbral configurable."""
+
+    def __init__(self, threshold: float = 0.5, max_iter: int = 500, random_state: int = 42):
+        self.threshold = float(threshold)
+        self.model = LogisticRegression(max_iter=max_iter, random_state=random_state)
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "LineaBaseSimple":
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=int).ravel()
+        self.model.fit(X, y)
+        return self
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        X = np.asarray(X, dtype=float)
+        return self.model.predict_proba(X)
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        probs_pos = self.predict_proba(X)[:, 1]
+        return (probs_pos >= self.threshold).astype(int)
+
+
+# =====================================================================
+# 2. UTILIDAD PARA PESOS DE CLASE (DESBALANCE DE HELADAS)
+# =====================================================================
+
+def calcular_class_weight(y: np.ndarray) -> dict[int, float]:
+    """Calcula pesos balanceados para mitigar el desbalance de clases."""
+    y_arr = np.asarray(y, dtype=int).ravel()
+    clases = np.unique(y_arr)
+    pesos = compute_class_weight(class_weight="balanced", classes=clases, y=y_arr)
+    return {int(c): float(w) for c, w in zip(clases, pesos)}
+
+
+# =====================================================================
+# 3. RED NEURONAL KERAS — VERSIÓN 1 (BASE)
+# =====================================================================
+
+def crear_red_v1(input_dim: int, learning_rate: float = 1e-3) -> keras.Model:
+    """Crea una red multicapa base sencilla en Keras."""
+    modelo = keras.Sequential(
+        [
+            layers.Input(shape=(input_dim,)),
+            layers.Dense(16, activation="relu"),
+            layers.Dense(1, activation="sigmoid"),
+        ],
+        name="red_heladas_v1",
     )
-]
-
-historia = modelo.fit(
-    X_train,
-    y_train,
-    validation_split=0.2,
-    epochs=80,
-    batch_size=32,
-    class_weight=class_weight,
-    callbacks=callbacks,
-    verbose=1,
-)
-
-Path("modelos").mkdir(exist_ok=True)
-modelo.save("modelos/red_base_v1.keras")
-print("Modelo guardado en modelos/red_base_v1.keras")
+    modelo.compile(
+        optimizer=keras.optimizers.Adam(learning_rate=learning_rate),
+        loss="binary_crossentropy",
+        metrics=["accuracy"],
+    )
+    return modelo
 
 
-os.makedirs("modelos", exist_ok=True)
-tf.keras.utils.set_random_seed(42)
+def entrenar_red_v1(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_val: np.ndarray | None = None,
+    y_val: np.ndarray | None = None,
+    epochs: int = 50,
+    batch_size: int = 32,
+    learning_rate: float = 1e-3,
+    seed: int = 42,
+    verbose: int = 0,
+) -> tuple[keras.Model, keras.callbacks.History]:
+    """Entrena la red base v1."""
+    tf.keras.utils.set_random_seed(seed)
+    X_train = np.asarray(X_train, dtype=float)
+    y_train = np.asarray(y_train, dtype=int).ravel()
 
-# 1. Dataset sintético no lineal (ejemplo tipo XOR con ruido)
-rng = np.random.default_rng(42)
-n_por_cuadrante = 150
+    validation_data = None
+    if X_val is not None and y_val is not None:
+        validation_data = (np.asarray(X_val, dtype=float), np.asarray(y_val, dtype=int).ravel())
 
-q1 = rng.normal(loc=[1.5, 1.5], scale=0.45, size=(n_por_cuadrante, 2))
-q2 = rng.normal(loc=[-1.5, -1.5], scale=0.45, size=(n_por_cuadrante, 2))
-q3 = rng.normal(loc=[-1.5, 1.5], scale=0.45, size=(n_por_cuadrante, 2))
-q4 = rng.normal(loc=[1.5, -1.5], scale=0.45, size=(n_por_cuadrante, 2))
-
-X = np.vstack([q1, q2, q3, q4])
-y = np.array([0] * (2 * n_por_cuadrante) + [1] * (2 * n_por_cuadrante))
-
-# Mezclar y dividir en entrenamiento (70%), validación (15%) y prueba (15%)
-indices = rng.permutation(len(X))
-X, y = X[indices], y[indices]
-
-n_total = len(X)
-n_train = int(0.70 * n_total)
-n_val = int(0.85 * n_total)
-
-X_train, y_train = X[:n_train], y[:n_train]
-X_val, y_val = X[n_train:n_val], y[n_train:n_val]
-X_test, y_test = X[n_val:], y[n_val:]
-
-# Estandarización ajustada SOLO con X_train (evita fuga de datos)
-mean = X_train.mean(axis=0)
-std = np.where(X_train.std(axis=0) == 0, 1.0, X_train.std(axis=0))
-
-X_train_scaled = (X_train - mean) / std
-X_val_scaled = (X_val - mean) / std
-X_test_scaled = (X_test - mean) / std
+    modelo = crear_red_v1(input_dim=X_train.shape[1], learning_rate=learning_rate)
+    history = modelo.fit(
+        X_train,
+        y_train,
+        validation_data=validation_data,
+        epochs=epochs,
+        batch_size=batch_size,
+        verbose=verbose,
+    )
+    return modelo, history
 
 
-# 2. MLP Modelo 1 (Base: 1 capa oculta)
-mlp_v1 = keras.Sequential(
-    [
-        layers.Input(shape=(X_train_scaled.shape[1],)),
-        layers.Dense(16, activation="relu"),
-        layers.Dense(1, activation="sigmoid"),
-    ],
-    name="mlp_v1",
-)
+# =====================================================================
+# 4. RED NEURONAL KERAS — VERSIÓN 2+ (DROPOUT + EARLY STOPPING + CLASS_WEIGHT)
+# =====================================================================
 
-mlp_v1.compile(
-    optimizer=keras.optimizers.Adam(learning_rate=0.01),
-    loss="binary_crossentropy",
-    metrics=["accuracy"],
-)
+def crear_red_v2(
+    input_dim: int,
+    dropout_rate: float = 0.2,
+    learning_rate: float = 1e-3,
+) -> keras.Model:
+    """Crea una red multicapa v2 con Dropout para regularización."""
+    modelo = keras.Sequential(
+        [
+            layers.Input(shape=(input_dim,)),
+            layers.Dense(32, activation="relu"),
+            layers.Dropout(dropout_rate),
+            layers.Dense(16, activation="relu"),
+            layers.Dropout(dropout_rate / 2),
+            layers.Dense(1, activation="sigmoid"),
+        ],
+        name="red_heladas_v2",
+    )
+    modelo.compile(
+        optimizer=keras.optimizers.Adam(learning_rate=learning_rate),
+        loss="binary_crossentropy",
+        metrics=["accuracy"],
+    )
+    return modelo
 
-mlp_v1.fit(
-    X_train_scaled,
-    y_train,
-    validation_data=(X_val_scaled, y_val),
-    epochs=60,
-    batch_size=32,
-    verbose=0,
-)
 
-loss_v1, acc_v1 = mlp_v1.evaluate(X_test_scaled, y_test, verbose=0)
-mlp_v1.save("modelos/mlp_v1.keras")
-print(f"MLP v1 -> Test Accuracy: {acc_v1:.2%} | Test Loss: {loss_v1:.4f} | Guardado en modelos/mlp_v1.keras")
+def entrenar_red_v2(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_val: np.ndarray | None = None,
+    y_val: np.ndarray | None = None,
+    epochs: int = 100,
+    batch_size: int = 32,
+    dropout_rate: float = 0.2,
+    learning_rate: float = 1e-3,
+    patience: int = 10,
+    usar_class_weight: bool = True,
+    class_weight: dict[int, float] | None = None,
+    seed: int = 42,
+    verbose: int = 0,
+) -> tuple[keras.Model, keras.callbacks.History, dict[int, float] | None]:
+    """Entrena la red v2 con Early Stopping y class_weight para clases desbalanceadas."""
+    tf.keras.utils.set_random_seed(seed)
+    X_train = np.asarray(X_train, dtype=float)
+    y_train = np.asarray(y_train, dtype=int).ravel()
+
+    pesos_clase: dict[int, float] | None = None
+    if usar_class_weight:
+        pesos_clase = class_weight if class_weight is not None else calcular_class_weight(y_train)
+
+    callbacks: list[keras.callbacks.Callback] = []
+    validation_data = None
+    if X_val is not None and y_val is not None:
+        validation_data = (np.asarray(X_val, dtype=float), np.asarray(y_val, dtype=int).ravel())
+        callbacks.append(
+            keras.callbacks.EarlyStopping(
+                monitor="val_loss",
+                patience=patience,
+                restore_best_weights=True,
+            )
+        )
+    else:
+        callbacks.append(
+            keras.callbacks.EarlyStopping(
+                monitor="loss",
+                patience=patience,
+                restore_best_weights=True,
+            )
+        )
+
+    modelo = crear_red_v2(
+        input_dim=X_train.shape[1],
+        dropout_rate=dropout_rate,
+        learning_rate=learning_rate,
+    )
+    history = modelo.fit(
+        X_train,
+        y_train,
+        validation_data=validation_data,
+        epochs=epochs,
+        batch_size=batch_size,
+        class_weight=pesos_clase,
+        callbacks=callbacks,
+        verbose=verbose,
+    )
+    return modelo, history, pesos_clase
 
 
-# 3. MLP Modelo 2 (2 capas ocultas + Dropout + Early Stopping)
-mlp_v2 = keras.Sequential(
-    [
-        layers.Input(shape=(X_train_scaled.shape[1],)),
-        layers.Dense(32, activation="relu"),
-        layers.Dropout(0.2),
-        layers.Dense(16, activation="relu"),
-        layers.Dropout(0.1),
-        layers.Dense(1, activation="sigmoid"),
-    ],
-    name="mlp_v2",
-)
+# =====================================================================
+# 5. GUARDADO Y CARGA DE MODELOS KERAS
+# =====================================================================
 
-mlp_v2.compile(
-    optimizer=keras.optimizers.Adam(learning_rate=0.01),
-    loss="binary_crossentropy",
-    metrics=["accuracy"],
-)
+def guardar_modelo_keras(modelo: keras.Model, ruta: str) -> str:
+    carpeta = os.path.dirname(ruta)
+    if carpeta:
+        os.makedirs(carpeta, exist_ok=True)
+    modelo.save(ruta)
+    return ruta
 
-early_stop = keras.callbacks.EarlyStopping(
-    monitor="val_loss",
-    patience=8,
-    restore_best_weights=True,
-)
 
-history_v2 = mlp_v2.fit(
-    X_train_scaled,
-    y_train,
-    validation_data=(X_val_scaled, y_val),
-    epochs=100,
-    batch_size=32,
-    callbacks=[early_stop],
-    verbose=0,
-)
-
-loss_v2, acc_v2 = mlp_v2.evaluate(X_test_scaled, y_test, verbose=0)
-mlp_v2.save("modelos/mlp_v2.keras")
-np.savez("modelos/mlp_scaler.npz", mean=mean, std=std)
-
-epocas_v2 = len(history_v2.history["loss"])
-print(
-    f"MLP v2 -> Test Accuracy: {acc_v2:.2%} | Test Loss: {loss_v2:.4f} | "
-    f"Épocas: {epocas_v2} | Guardado en modelos/mlp_v2.keras"
-)
+def cargar_modelo_keras(ruta: str) -> keras.Model:
+    return keras.models.load_model(ruta)
