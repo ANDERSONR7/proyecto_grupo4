@@ -10,10 +10,6 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.utils.class_weight import compute_class_weight
 
 
-# =====================================================================
-# 1. LÍNEAS BASE
-# =====================================================================
-
 class LineaBaseTrivial:
     """Predice siempre una clase fija (por defecto 0 = sin helada)."""
 
@@ -54,9 +50,6 @@ class LineaBaseSimple:
         return (probs_pos >= self.threshold).astype(int)
 
 
-# =====================================================================
-# 2. UTILIDAD PARA PESOS DE CLASE (DESBALANCE DE HELADAS)
-# =====================================================================
 
 def calcular_class_weight(y: np.ndarray) -> dict[int, float]:
     """Calcula pesos balanceados para mitigar el desbalance de clases."""
@@ -66,9 +59,6 @@ def calcular_class_weight(y: np.ndarray) -> dict[int, float]:
     return {int(c): float(w) for c, w in zip(clases, pesos)}
 
 
-# =====================================================================
-# 3. RED NEURONAL KERAS — VERSIÓN 1 (BASE)
-# =====================================================================
 
 def crear_red_v1(input_dim: int, learning_rate: float = 1e-3) -> keras.Model:
     """Crea una red multicapa base sencilla en Keras."""
@@ -120,9 +110,6 @@ def entrenar_red_v1(
     return modelo, history
 
 
-# =====================================================================
-# 4. RED NEURONAL KERAS — VERSIÓN 2+ (DROPOUT + EARLY STOPPING + CLASS_WEIGHT)
-# =====================================================================
 
 def crear_red_v2(
     input_dim: int,
@@ -211,10 +198,6 @@ def entrenar_red_v2(
     return modelo, history, pesos_clase
 
 
-# =====================================================================
-# 5. GUARDADO Y CARGA DE MODELOS KERAS
-# =====================================================================
-
 def guardar_modelo_keras(modelo: keras.Model, ruta: str) -> str:
     carpeta = os.path.dirname(ruta)
     if carpeta:
@@ -225,3 +208,106 @@ def guardar_modelo_keras(modelo: keras.Model, ruta: str) -> str:
 
 def cargar_modelo_keras(ruta: str) -> keras.Model:
     return keras.models.load_model(ruta)
+import numpy as np
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    roc_auc_score,
+    average_precision_score,
+)
+
+
+def predecir_con_umbral(modelo: Any, X: np.ndarray, threshold: float = 0.5) -> tuple[np.ndarray, np.ndarray]:
+    """Devuelve (clases_predichas, probabilidades_clase_1) para modelos con predict_proba o Keras."""
+    X = np.asarray(X, dtype=float)
+
+    if hasattr(modelo, "predict_proba"):
+        probs = np.asarray(modelo.predict_proba(X), dtype=float)
+        probs_pos = probs[:, 1] if probs.ndim == 2 and probs.shape[1] > 1 else probs.ravel()
+    else:
+        probs_pos = np.asarray(modelo.predict(X, verbose=0), dtype=float).ravel()
+
+    preds = (probs_pos >= float(threshold)).astype(int)
+    return preds, probs_pos
+
+
+def evaluar_clasificador_heladas(
+    nombre: str,
+    modelo: Any,
+    X: np.ndarray,
+    y_true: np.ndarray,
+    threshold: float = 0.5,
+) -> dict[str, Any]:
+    """Calcula métricas clave para heladas (clase 1 = helada) con umbral configurable."""
+    y_arr = np.asarray(y_true, dtype=int).ravel()
+    y_pred, probs_pos = predecir_con_umbral(modelo, X, threshold=threshold)
+
+    tn, fp, fn, tp = confusion_matrix(y_arr, y_pred, labels=[0, 1]).ravel()
+
+    try:
+        roc_auc = float(roc_auc_score(y_arr, probs_pos))
+    except ValueError:
+        roc_auc = np.nan
+
+    try:
+        pr_auc = float(average_precision_score(y_arr, probs_pos))
+    except ValueError:
+        pr_auc = np.nan
+
+    return {
+        "modelo": nombre,
+        "threshold": float(threshold),
+        "accuracy": float(accuracy_score(y_arr, y_pred)),
+        "precision_helada": float(precision_score(y_arr, y_pred, pos_label=1, zero_division=0)),
+        "recall_helada": float(recall_score(y_arr, y_pred, pos_label=1, zero_division=0)),
+        "f1_helada": float(f1_score(y_arr, y_pred, pos_label=1, zero_division=0)),
+        "roc_auc": roc_auc,
+        "pr_auc": pr_auc,
+        "tp": int(tp),
+        "fp": int(fp),
+        "fn": int(fn),
+        "tn": int(tn),
+    }
+
+
+def buscar_mejor_umbral(
+    modelo: Any,
+    X_val: np.ndarray,
+    y_val: np.ndarray,
+    metrica: str = "f1",
+    min_recall: float | None = None,
+    umbrales: np.ndarray | None = None,
+) -> tuple[float, dict[str, float]]:
+    """
+    Busca el mejor umbral sobre validación (nunca sobre test) según 'f1' o 'recall'.
+    Si se indica min_recall, filtra umbrales que alcancen al menos ese recall en la clase 1.
+    """
+    if umbrales is None:
+        umbrales = np.linspace(0.10, 0.90, 81)
+
+    y_arr = np.asarray(y_val, dtype=int).ravel()
+    _, probs_pos = predecir_con_umbral(modelo, X_val, threshold=0.5)
+
+    mejor_umbral = 0.5
+    mejor_puntaje = -1.0
+    mejor_detalle = {"precision": 0.0, "recall": 0.0, "f1": 0.0}
+
+    for thr in umbrales:
+        preds = (probs_pos >= float(thr)).astype(int)
+        prec = float(precision_score(y_arr, preds, pos_label=1, zero_division=0))
+        rec = float(recall_score(y_arr, preds, pos_label=1, zero_division=0))
+        f1 = float(f1_score(y_arr, preds, pos_label=1, zero_division=0))
+
+        if min_recall is not None and rec < min_recall:
+            continue
+
+        puntaje = rec if metrica == "recall" else f1
+        if puntaje > mejor_puntaje:
+            mejor_puntaje = puntaje
+            mejor_umbral = float(thr)
+            mejor_detalle = {"precision": prec, "recall": rec, "f1": f1}
+
+    return mejor_umbral, mejor_detalle
