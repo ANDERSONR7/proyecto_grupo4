@@ -1,0 +1,24 @@
+digraph arquitectura {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.5; ranksep=0.9;
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  agr [label="Agricultor\n(usuario)", shape=ellipse, fillcolor="#fff4cc"];
+
+  subgraph cluster_chat { label="Integrante 3 · src/chatbot.py"; style="rounded,filled"; fillcolor="#e8f1fb"; fontsize=11;
+    bot [label="Chatbot\n(recolecta y valida datos,\nexplica el resultado)"];
+    lm  [label="Modelo de lenguaje\n(entiende el texto y redacta;\nNO calcula el riesgo)", fillcolor="#f3e8fb"];
+  }
+  subgraph cluster_api { label="Integrante 2 · src/api.py (FastAPI)"; style="rounded,filled"; fillcolor="#e6f6e6"; fontsize=11;
+    api [label="API\nGET /salud\nPOST /predecir\n(valida entradas, error 400)"];
+  }
+  subgraph cluster_mod { label="Integrante 1 · modelos/"; style="rounded,filled"; fillcolor="#fdeee3"; fontsize=11;
+    mod [label="Red neuronal red_v2\n+ escalador + umbral 0.58\n(modelos/promovido.json)"];
+  }
+
+  agr -> bot [label="texto con los datos\ndel día", dir=both];
+  bot -> lm  [label="mensaje del usuario /\ntexto a redactar", dir=both];
+  bot -> api [label="① JSON: temp_max, temp_min,\nhumedad, precipitacion, mes", color="#1b7f1b", fontcolor="#1b7f1b"];
+  api -> bot [label="② JSON: riesgo, helada_probable,\numbral, version_modelo, latencia_ms\n(o 400 + 'error')", color="#1b7f1b", fontcolor="#1b7f1b", constraint=false];
+  api -> mod [label="carga única al arrancar;\nuna predicción por solicitud", dir=both];
+}

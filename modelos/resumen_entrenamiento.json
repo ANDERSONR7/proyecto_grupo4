@@ -1,0 +1,72 @@
+{
+  "datos": {
+    "entrenamiento": {
+      "filas": 1074,
+      "heladas": 148,
+      "desde": "2020-12-01",
+      "hasta": "2023-11-30"
+    },
+    "validacion": {
+      "filas": 349,
+      "heladas": 56,
+      "desde": "2023-12-01",
+      "hasta": "2024-11-28"
+    },
+    "prueba": {
+      "filas": 611,
+      "heladas": 51,
+      "desde": "2024-12-01",
+      "hasta": "2026-11-28"
+    },
+    "dias_en_archivo": 2190,
+    "dias_usables": 2034,
+    "archivo": "datos/senamhi_huayao_2020_2026_unido.csv"
+  },
+  "version_promovida": "red_v2",
+  "umbral_promovido": 0.58,
+  "umbrales": {
+    "linea_base_trivial": 0.5,
+    "linea_base_simple": 0.59,
+    "red_v1": 0.6,
+    "red_v2": 0.58
+  },
+  "variabilidad_validacion": {
+    "red_v1": {
+      "semillas": [
+        42,
+        1,
+        2,
+        3,
+        4
+      ],
+      "f2_validacion_por_semilla": [
+        0.8197,
+        0.8548,
+        0.8333,
+        0.8525,
+        0.8521
+      ],
+      "f2_validacion_media": 0.8425,
+      "f2_validacion_desviacion": 0.0138
+    },
+    "red_v2": {
+      "semillas": [
+        42,
+        1,
+        2,
+        3,
+        4
+      ],
+      "f2_validacion_por_semilla": [
+        0.8576,
+        0.8442,
+        0.8444,
+        0.8444,
+        0.8466
+      ],
+      "f2_validacion_media": 0.8474,
+      "f2_validacion_desviacion": 0.0052
+    }
+  },
+  "conclusion": "En prueba, F2 de heladas: red_v2=0.697 vs linea_base_simple=0.687 (diferencia +0.010; desviación entre semillas en validación 0.005): la diferencia con la línea base simple es menor que el margen de ruido (el mayor entre 0.02 y dos veces la desviación entre semillas): no se puede afirmar que la red sea mejor."
+}

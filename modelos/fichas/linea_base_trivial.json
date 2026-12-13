@@ -1,0 +1,69 @@
+{
+  "version": "linea_base_trivial",
+  "fecha_utc": "2026-12-13T17:10:51+00:00",
+  "datos": {
+    "entrenamiento": {
+      "filas": 1074,
+      "heladas": 148,
+      "desde": "2020-12-01",
+      "hasta": "2023-11-30"
+    },
+    "validacion": {
+      "filas": 349,
+      "heladas": 56,
+      "desde": "2023-12-01",
+      "hasta": "2024-11-28"
+    },
+    "prueba": {
+      "filas": 611,
+      "heladas": 51,
+      "desde": "2024-12-01",
+      "hasta": "2026-11-28"
+    },
+    "dias_en_archivo": 2190,
+    "dias_usables": 2034,
+    "archivo": "datos/senamhi_huayao_2020_2026_unido.csv"
+  },
+  "parametros": {
+    "modelo": "siempre 'no habra helada'",
+    "semilla": 42,
+    "features": [
+      "temp_max",
+      "temp_min",
+      "humedad",
+      "precipitacion",
+      "mes_sin",
+      "mes_cos"
+    ]
+  },
+  "archivos": {},
+  "metricas_validacion": {
+    "umbral": 0.5,
+    "recall_helada": 0.0,
+    "precision_helada": 0.0,
+    "f1_helada": 0.0,
+    "f2_helada": 0.0,
+    "exactitud": 0.839541547277937,
+    "pr_auc": 0.16045845272206305,
+    "roc_auc": 0.5,
+    "tp": 0,
+    "fp": 0,
+    "fn": 56,
+    "tn": 293
+  },
+  "metricas_prueba": {
+    "umbral": 0.5,
+    "recall_helada": 0.0,
+    "precision_helada": 0.0,
+    "f1_helada": 0.0,
+    "f2_helada": 0.0,
+    "exactitud": 0.9165302782324058,
+    "pr_auc": 0.08346972176759411,
+    "roc_auc": 0.5,
+    "tp": 0,
+    "fp": 0,
+    "fn": 51,
+    "tn": 560
+  },
+  "notas": ""
+}

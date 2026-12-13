@@ -34,3 +34,10 @@
 
 ## 4. Cita sugerida para el informe
 > Servicio Nacional de Meteorología e Hidrología del Perú (SENAMHI). *Datos meteorológicos diarios de la estación Huayao, código 000635 (01/12/2020 – 29/11/2026)* datos públicos. Consultado el `12/12/2026` en `https://observatorio.senamhi.gob.pe/investigadores/datos`.
+
+## 4. Hallazgos de calidad (revisión del código `src/datos.py`)
+* **Hueco grande en el invierno de 2025:** la temperatura mínima está en `S/D` del `03/06/2025` al `31/08/2025` (90 días seguidos), justo en la época de más heladas. La humedad, la temperatura máxima y la precipitación también faltan en esos meses. Por eso la temporada 2025 casi no aporta heladas (solo 3 noches con helada en 270 días con etiqueta, frente a 32 a 67 en las demás temporadas).
+* **Dos fechas ausentes del archivo:** `30/11/2022` y `30/11/2024`. Se trabaja con un calendario diario completo, así que "el día siguiente" nunca se toma de una fila lejana.
+* **Decisión:** los `S/D` no se rellenan ni se inventan. Las filas sin variables de entrada completas, o sin la temperatura mínima del día siguiente, se excluyen.
+* **Definición de helada:** temperatura mínima menor o igual a 0 °C.
+* **Heladas por mes (2020-2026, noche siguiente):** concentradas entre mayo y septiembre; junio y julio son los meses con más.

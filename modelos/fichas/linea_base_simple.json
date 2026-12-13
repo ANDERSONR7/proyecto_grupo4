@@ -1,0 +1,69 @@
+{
+  "version": "linea_base_simple",
+  "fecha_utc": "2026-12-13T17:10:51+00:00",
+  "datos": {
+    "entrenamiento": {
+      "filas": 1074,
+      "heladas": 148,
+      "desde": "2020-12-01",
+      "hasta": "2023-11-30"
+    },
+    "validacion": {
+      "filas": 349,
+      "heladas": 56,
+      "desde": "2023-12-01",
+      "hasta": "2024-11-28"
+    },
+    "prueba": {
+      "filas": 611,
+      "heladas": 51,
+      "desde": "2024-12-01",
+      "hasta": "2026-11-28"
+    },
+    "dias_en_archivo": 2190,
+    "dias_usables": 2034,
+    "archivo": "datos/senamhi_huayao_2020_2026_unido.csv"
+  },
+  "parametros": {
+    "modelo": "regresion logistica, class_weight=balanced",
+    "semilla": 42,
+    "features": [
+      "temp_max",
+      "temp_min",
+      "humedad",
+      "precipitacion",
+      "mes_sin",
+      "mes_cos"
+    ]
+  },
+  "archivos": {},
+  "metricas_validacion": {
+    "umbral": 0.59,
+    "recall_helada": 0.9285714285714286,
+    "precision_helada": 0.611764705882353,
+    "f1_helada": 0.7375886524822695,
+    "f2_helada": 0.8414239482200647,
+    "exactitud": 0.8939828080229226,
+    "pr_auc": 0.8350821417655088,
+    "roc_auc": 0.9588005850804485,
+    "tp": 52,
+    "fp": 33,
+    "fn": 4,
+    "tn": 260
+  },
+  "metricas_prueba": {
+    "umbral": 0.59,
+    "recall_helada": 0.7843137254901961,
+    "precision_helada": 0.45977011494252873,
+    "f1_helada": 0.5797101449275363,
+    "f2_helada": 0.6872852233676976,
+    "exactitud": 0.9050736497545008,
+    "pr_auc": 0.711239237580932,
+    "roc_auc": 0.9517156862745099,
+    "tp": 40,
+    "fp": 47,
+    "fn": 11,
+    "tn": 513
+  },
+  "notas": ""
+}
