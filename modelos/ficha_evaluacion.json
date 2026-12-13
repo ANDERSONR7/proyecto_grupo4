@@ -1,0 +1,81 @@
+{
+  "fecha_utc": "2026-12-13T06:01:29.816937+00:00",
+  "etapa": "paso_5",
+  "estacion": "Huayao",
+  "archivo_datos": "senamhi_huayao_2020_2026_unido.csv",
+  "columna_temperatura_minima": "TEMPERATURA MÍNIMA (°C)",
+  "version_promovida": "linea_base_simple",
+  "umbral_promovido": 0.1,
+  "splits": {
+    "n_train": 1425,
+    "n_val": 306,
+    "n_test": 306
+  },
+  "conclusion": "Evaluación ejecutada en Google Colab sobre el dataset de Huayao.",
+  "metricas": [
+    {
+      "modelo": "linea_base_trivial",
+      "split": "validacion",
+      "umbral": 0.5,
+      "recall_helada": 0.0,
+      "precision_helada": 0.0,
+      "f1_helada": 0.0,
+      "f2_helada": 0.0,
+      "accuracy": 0.8725490196078431,
+      "pr_auc": 0.12745098039215685,
+      "roc_auc": 0.5,
+      "tp": 0,
+      "fp": 0,
+      "fn": 39,
+      "tn": 267
+    },
+    {
+      "modelo": "linea_base_trivial",
+      "split": "test",
+      "umbral": 0.5,
+      "recall_helada": 0.0,
+      "precision_helada": 0.0,
+      "f1_helada": 0.0,
+      "f2_helada": 0.0,
+      "accuracy": 0.8758169934640523,
+      "pr_auc": 0.12418300653594772,
+      "roc_auc": 0.5,
+      "tp": 0,
+      "fp": 0,
+      "fn": 38,
+      "tn": 268
+    },
+    {
+      "modelo": "linea_base_simple",
+      "split": "validacion",
+      "umbral": 0.1,
+      "recall_helada": 1.0,
+      "precision_helada": 0.12745098039215685,
+      "f1_helada": 0.22608695652173913,
+      "f2_helada": 0.42207792207792205,
+      "accuracy": 0.12745098039215685,
+      "pr_auc": 0.07224156904004012,
+      "roc_auc": 0.1223470661672909,
+      "tp": 39,
+      "fp": 267,
+      "fn": 0,
+      "tn": 0
+    },
+    {
+      "modelo": "linea_base_simple",
+      "split": "test",
+      "umbral": 0.1,
+      "recall_helada": 1.0,
+      "precision_helada": 0.12418300653594772,
+      "f1_helada": 0.22093023255813954,
+      "f2_helada": 0.4148471615720524,
+      "accuracy": 0.12418300653594772,
+      "pr_auc": 0.0691925644649332,
+      "roc_auc": 0.08798114689709349,
+      "tp": 38,
+      "fp": 268,
+      "fn": 0,
+      "tn": 0
+    }
+  ]
+}
