@@ -1,0 +1,77 @@
+{
+  "version": "red_v1",
+  "fecha_utc": "2026-12-13T17:10:51+00:00",
+  "datos": {
+    "entrenamiento": {
+      "filas": 1074,
+      "heladas": 148,
+      "desde": "2020-12-01",
+      "hasta": "2023-11-30"
+    },
+    "validacion": {
+      "filas": 349,
+      "heladas": 56,
+      "desde": "2023-12-01",
+      "hasta": "2024-11-28"
+    },
+    "prueba": {
+      "filas": 611,
+      "heladas": 51,
+      "desde": "2024-12-01",
+      "hasta": "2026-11-28"
+    },
+    "dias_en_archivo": 2190,
+    "dias_usables": 2034,
+    "archivo": "datos/senamhi_huayao_2020_2026_unido.csv"
+  },
+  "parametros": {
+    "arquitectura": "8-4-1 (relu, sigmoide)",
+    "epocas_maximas": 200,
+    "batch_size": 64,
+    "paciencia_parada_temprana": 12,
+    "optimizador": "adam",
+    "tasa_aprendizaje": 0.001,
+    "semilla": 42,
+    "features": [
+      "temp_max",
+      "temp_min",
+      "humedad",
+      "precipitacion",
+      "mes_sin",
+      "mes_cos"
+    ]
+  },
+  "archivos": {
+    "modelo": "modelos/red_v1.keras",
+    "escalador": "modelos/escalador.joblib"
+  },
+  "metricas_validacion": {
+    "umbral": 0.6,
+    "recall_helada": 0.8928571428571429,
+    "precision_helada": 0.6172839506172839,
+    "f1_helada": 0.7299270072992701,
+    "f2_helada": 0.819672131147541,
+    "exactitud": 0.8939828080229226,
+    "pr_auc": 0.8287503418397967,
+    "roc_auc": 0.9528888347147733,
+    "tp": 50,
+    "fp": 31,
+    "fn": 6,
+    "tn": 262
+  },
+  "metricas_prueba": {
+    "umbral": 0.6,
+    "recall_helada": 0.7843137254901961,
+    "precision_helada": 0.45454545454545453,
+    "f1_helada": 0.5755395683453237,
+    "f2_helada": 0.684931506849315,
+    "exactitud": 0.9034369885433715,
+    "pr_auc": 0.6953181496170242,
+    "roc_auc": 0.9520658263305322,
+    "tp": 40,
+    "fp": 48,
+    "fn": 11,
+    "tn": 512
+  },
+  "notas": "F2 en validación con 5 semillas: media 0.8425, desviación 0.0138."
+}

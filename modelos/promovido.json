@@ -1,0 +1,16 @@
+{
+  "version": "red_v2",
+  "archivo_modelo": "modelos/red_v2.keras",
+  "archivo_escalador": "modelos/escalador.joblib",
+  "umbral": 0.58,
+  "features": [
+    "temp_max",
+    "temp_min",
+    "humedad",
+    "precipitacion",
+    "mes_sin",
+    "mes_cos"
+  ],
+  "fecha_utc": "2026-12-13T17:10:51+00:00",
+  "razon": "red_v2 tuvo el mayor F2 de heladas en validación entre las redes (red_v1=0.820, red_v2=0.858); se promueve una red porque el proyecto exige una red neuronal consumida por la API."
+}

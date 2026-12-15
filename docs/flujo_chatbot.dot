@@ -1,0 +1,51 @@
+digraph flujo {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.4; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#ffffff"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  ini [label="Inicio:\nsaludo y qué hace el asistente", fillcolor="#fff4cc"];
+  ped [label="Pedir el siguiente dato\n(temp. máxima → mínima → humedad → precipitación)"];
+  ent [label="Interpretar la respuesta\n(el modelo de lenguaje extrae el número)"];
+  tema [label="¿Habla de otro tema\no pide algo indebido?", shape=diamond, fillcolor="#f3e8fb"];
+  redir [label="Decir amablemente que solo ayuda\ncon heladas y volver a pedir el dato"];
+  hay [label="¿Salió un número?", shape=diamond, fillcolor="#f3e8fb"];
+  rango [label="¿Está en rango y en °C?\n(rangos del contrato de la API)", shape=diamond, fillcolor="#f3e8fb"];
+  exp [label="Explicar el problema\ny repreguntar ese dato\n(intentos += 1)", fillcolor="#fde2e2"];
+  lim [label="¿Intentos ≥ 3?", shape=diamond, fillcolor="#f3e8fb"];
+  der [label="Derivar a una persona\n(técnico agrario) y cerrar", fillcolor="#fde2e2"];
+  fal [label="¿Faltan datos?", shape=diamond, fillcolor="#f3e8fb"];
+  coh [label="¿Mínima ≤ máxima?", shape=diamond, fillcolor="#f3e8fb"];
+  conf [label="Confirmar lo entendido\n(resumen de los 4 datos)"];
+  llam [label="Llamar a la API\nPOST /predecir (con mes)", fillcolor="#e6f6e6"];
+  resp [label="¿Respuesta de la API?", shape=diamond, fillcolor="#f3e8fb"];
+  caida [label="Avisar: no puedo estimar el riesgo ahora.\nSin cifras ni suposiciones. Sugerir reintentar\ny ofrecer una persona.", fillcolor="#fde2e2"];
+  e400 [label="Mostrar el mensaje 'error' de la API\ny repreguntar el dato indicado", fillcolor="#fde2e2"];
+  nivel [label="Según helada_probable y riesgo\n(ver docs/flujo_chatbot.md):\nALTO · VIGILAR · BAJO", fillcolor="#e6f6e6"];
+  expl [label="Explicar con palabras simples + orientación.\nSi no es ALTO: aclarar que no es una garantía.\nEl número es siempre el de la API."];
+  otra [label="¿Otra consulta?", shape=diamond, fillcolor="#f3e8fb"];
+  fin [label="Fin", fillcolor="#fff4cc"];
+
+  ini -> ped -> ent -> tema;
+  tema -> redir [label="sí"]; redir -> ped;
+  tema -> hay [label="no"];
+  hay -> rango [label="sí"];
+  hay -> exp [label="no"];
+  rango -> fal [label="sí"];
+  rango -> exp [label="no"];
+  exp -> lim;
+  lim -> der [label="sí"];
+  lim -> ped [label="no"];
+  fal -> ped [label="sí"];
+  fal -> coh [label="no"];
+  coh -> conf [label="sí"];
+  coh -> exp [label="no (pedir revisar\nmáxima y mínima)"];
+  conf -> llam -> resp;
+  resp -> caida [label="sin respuesta /\nerror de conexión"];
+  resp -> e400 [label="400"];
+  resp -> nivel [label="200"];
+  e400 -> ped;
+  nivel -> expl -> otra;
+  otra -> ped [label="sí (nuevos datos)"];
+  otra -> fin [label="no"];
+  caida -> fin; der -> fin;
+}
