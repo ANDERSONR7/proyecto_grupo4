@@ -1,15 +1,3 @@
-"""API del sistema de alerta de heladas (FastAPI).
-
-Endpoints:
-  GET  /salud     -> estado del servicio y versión del modelo cargado.
-  POST /predecir  -> riesgo de helada para la noche siguiente.
-
-El modelo y el escalador se cargan UNA vez, al arrancar el servidor.
-Las entradas inválidas devuelven código 400 con un mensaje claro en español.
-
-Ejecutar (desde la carpeta del proyecto):
-    uvicorn src.api:app --reload
-"""
 from __future__ import annotations
 
 import json

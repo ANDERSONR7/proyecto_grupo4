@@ -1,19 +1,3 @@
-"""Carga, limpieza, etiqueta y partición de los datos de SENAMHI (Huayao).
-
-Problema: dado lo medido durante el día D (temperaturas, humedad, lluvia),
-predecir si la noche siguiente (día D+1) habrá helada (temperatura mínima
-de D+1 menor o igual a 0 °C).
-
-Reglas contra la fuga de información:
-  * Las variables de entrada son solo del día D (y el mes). Nunca se usa
-    nada del día D+1 como entrada.
-  * La etiqueta se calcula sobre un calendario diario completo, así que
-    "D+1" es realmente el día siguiente (no la siguiente fila del archivo).
-  * Los datos "S/D" (sin dato) no se inventan: esas filas se excluyen.
-  * La partición es por fechas (entrenamiento < validación < prueba).
-  * El escalador se ajusta solo con entrenamiento.
-Este módulo no ejecuta nada al importarse.
-"""
 from __future__ import annotations
 
 from pathlib import Path

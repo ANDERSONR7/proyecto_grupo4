@@ -1,12 +1,3 @@
-"""Métricas, elección del umbral, fichas JSON por versión y promoción.
-
-Reglas:
-  * La versión y el umbral se eligen SOLO con validación.
-  * La prueba se evalúa una única vez, después de elegir.
-  * Costo de errores: no avisar una helada que sí ocurre es peor que una
-    falsa alarma. Por eso el umbral se elige maximizando F2 (da más peso
-    al recall que a la precisión).
-"""
 from __future__ import annotations
 
 import json

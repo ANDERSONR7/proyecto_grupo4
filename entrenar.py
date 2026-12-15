@@ -1,16 +1,3 @@
-"""Corre todo el entrenamiento y deja los modelos y fichas en modelos/.
-
-Uso (desde la carpeta del proyecto):
-    python entrenar.py
-
-Orden:
-  1. Carga y limpia los datos; arma la etiqueta del día siguiente.
-  2. Parte por fechas (entrenamiento, validación, prueba) y ajusta el
-     escalador solo con entrenamiento.
-  3. Entrena línea base trivial, línea base simple y dos redes (red_v1, red_v2).
-  4. Elige el umbral de cada modelo y la red ganadora SOLO con validación.
-  5. Evalúa en prueba UNA sola vez, guarda fichas JSON y promueve la red.
-"""
 from __future__ import annotations
 
 import csv

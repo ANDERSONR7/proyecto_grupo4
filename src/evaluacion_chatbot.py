@@ -1,14 +1,3 @@
-"""Evalúa el chatbot con los 20 casos de prueba (tests/casos_chatbot.json).
-
-Para cada caso: simula la conversación, guarda lo que el chatbot envió a la API
-y revisa reglas automáticas (qué debe y qué no debe pasar). Lo usan:
-  * tests/test_chatbot.py        (pytest)
-  * scripts/evaluar_chatbot.py   (genera docs/resultados_casos_chatbot.md)
-
-Las reglas automáticas comprueban lo medible (datos enviados, cifras, palabras clave).
-Si un caso falla, hay que mirar la transcripción: una regla automática no reemplaza
-la lectura humana de la conversación.
-"""
 from __future__ import annotations
 
 import json

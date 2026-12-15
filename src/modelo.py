@@ -1,13 +1,3 @@
-"""Líneas base y redes neuronales para predecir helada de la noche siguiente.
-
-  * LineaBaseTrivial : siempre dice "no habrá helada".
-  * LineaBaseSimple  : regresión logística.
-  * red_v1           : red pequeña (8-4) sin regularización fuerte.
-  * red_v2           : red más grande con dropout y regularización L2.
-
-Todas se entrenan con pesos de clase, porque las heladas son pocas
-(la exactitud engaña: la línea base trivial ya saca ~87 %).
-"""
 from __future__ import annotations
 
 import os

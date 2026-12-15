@@ -1,30 +1,3 @@
-"""Chatbot de alerta de heladas para el agricultor (Integrante 3).
-
-Qué hace
-  * Conversa con el agricultor y recolecta, paso a paso, los datos del día:
-    temperatura máxima, temperatura mínima, humedad relativa y precipitación.
-  * Valida los datos ANTES de enviarlos, con los mismos rangos que la API.
-  * Consulta la API (src/api.py) y explica el resultado en palabras simples.
-  * El número del riesgo SIEMPRE viene de la API. Ni el chatbot ni el modelo de
-    lenguaje lo calculan o lo corrigen.
-  * Si no entiende tras 3 intentos seguidos, deriva a una persona.
-  * Si la API no responde, lo dice y NO da ninguna cifra.
-
-Modelo de lenguaje (opcional, pero requerido por la consigna del proyecto)
-  El chatbot funciona en dos modos:
-    - Con modelo de lenguaje (Anthropic por API, u Ollama local): lo usa para
-      (1) entender mensajes que las reglas no logran interpretar y
-      (2) redactar con más naturalidad la explicación del resultado.
-      Ambos usos están protegidos: lo que el modelo devuelve se verifica contra
-      el texto del usuario y contra los datos de la API; si algo no cuadra, se
-      descarta y se usa la respuesta fija escrita en este archivo.
-    - Modo básico (sin modelo de lenguaje, o si este falla): solo reglas.
-
-Uso desde la terminal (con la API corriendo: uvicorn src.api:app):
-    python -m src.chatbot                      # modo básico
-    python -m src.chatbot --llm anthropic      # necesita ANTHROPIC_API_KEY
-    python -m src.chatbot --llm ollama         # necesita Ollama corriendo
-"""
 from __future__ import annotations
 
 import argparse
